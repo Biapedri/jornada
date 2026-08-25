@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Montador de Jornada Clínica — Odontologia</title>
+<style>
+  :root{
+    --bg:#0f172a;--panel:#1e293b;--line:#334155;--txt:#e2e8f0;--mut:#94a3b8;
+    --accent:#3b82f6;--green:#16a34a;--amber:#f59e0b;
+    --c-geral:#0ea5e9;--c-implante:#8b5cf6;--c-orto:#ec4899;--c-estetica:#f59e0b;--c-endo:#ef4444;--c-perio:#10b981;
+  }
+  *{box-sizing:border-box}
+  body{font-family:-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--txt);margin:0;padding:0}
+  header{background:var(--panel);border-bottom:1px solid var(--line);padding:14px 22px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:20}
+  header h1{font-size:17px;margin:0;margin-right:auto}
+  .layout{display:grid;grid-template-columns:330px 1fr;gap:0;min-height:calc(100vh - 56px)}
+  .sidebar{background:var(--panel);border-right:1px solid var(--line);padding:18px;overflow-y:auto}
+  .main{padding:22px;overflow-y:auto}
+  h2{font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.6px;margin:18px 0 10px}
+  label{display:block;font-size:12px;color:var(--mut);margin:8px 0 4px}
+  input,select,textarea{width:100%;background:#0f172a;border:1px solid var(--line);border-radius:8px;color:var(--txt);padding:8px 10px;font-size:13px;font-family:inherit}
+  textarea{resize:vertical;min-height:50px}
+  button{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:9px 14px;font-size:13px;font-weight:600;cursor:pointer}
+  button.ghost{background:transparent;border:1px solid var(--line);color:var(--mut)}
+  button.sm{padding:4px 9px;font-size:12px}
+  .tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+  .tab{padding:5px 9px;border-radius:999px;font-size:11px;font-weight:600;cursor:pointer;border:1px solid var(--line);color:var(--mut);background:transparent}
+  .tab.active{color:#fff;border-color:transparent}
+  .libitem{display:flex;gap:8px;align-items:flex-start;background:#0f172a;border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-bottom:6px;cursor:pointer}
+  .libitem:hover{border-color:var(--accent)}
+  .libitem .ic{font-size:16px}
+  .libitem .t{font-size:12px;font-weight:600}
+  .libitem .d{font-size:11px;color:var(--mut);margin-top:2px;line-height:1.3}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;align-items:center}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:10px;border-left:4px solid var(--line)}
+  .card .row{display:flex;gap:10px;flex-wrap:wrap}
+  .card .row>div{flex:1;min-width:120px}
+  .card .head{display:flex;gap:10px;align-items:center;margin-bottom:8px}
+  .num{width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0}
+  .grow{flex:1}
+  .move{display:flex;flex-direction:column;gap:2px}
+  .empty{color:var(--mut);text-align:center;padding:40px;border:1px dashed var(--line);border-radius:10px}
+  .pill{display:inline-block;font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;color:#fff}
+  .dur-bar{background:linear-gradient(90deg,#1e3a8a33,#1e293b);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin-bottom:16px;font-size:13px;color:var(--txt)}
+  .dur-bar b{color:#60a5fa}
+
+  /* ---- Visualização paciente (timeline) ---- */
+  #view{display:none}
+  .pt-wrap{background:#fff;color:#1e293b;border-radius:14px;padding:34px;max-width:780px;margin:0 auto}
+  .pt-head{text-align:center;border-bottom:2px solid #e2e8f0;padding-bottom:18px;margin-bottom:26px}
+  .pt-head .clinic{font-size:13px;color:#64748b;letter-spacing:1px;text-transform:uppercase}
+  .pt-head h1{font-size:26px;margin:6px 0;color:#0f172a}
+  .pt-head .pac{font-size:15px;color:#334155}
+  .pt-head .meta{font-size:12px;color:#64748b;margin-top:8px}
+  .pt-head .dur{display:inline-block;margin-top:12px;background:#eff6ff;color:#1e40af;border:1px solid #bfdbfe;border-radius:999px;padding:6px 14px;font-size:13px;font-weight:600}
+  .tl{position:relative;padding-left:46px}
+  .tl::before{content:"";position:absolute;left:17px;top:8px;bottom:8px;width:3px;background:#e2e8f0;border-radius:3px}
+  .node{position:relative;margin-bottom:22px}
+  .node .dot{position:absolute;left:-46px;top:0;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;color:#fff;font-weight:700;box-shadow:0 0 0 4px #fff}
+  .node .body{background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px 16px;border-left:4px solid #cbd5e1}
+  .node .title{font-size:15px;font-weight:700;color:#0f172a;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .node .when{font-size:12px;color:#64748b;font-weight:600}
+  .node .desc{font-size:13px;color:#475569;margin-top:5px;line-height:1.45}
+  .node .tags{margin-top:8px;display:flex;gap:6px;flex-wrap:wrap}
+  .node .tag{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:#eef2ff;color:#3730a3}
+  .node .tag.prof{background:#ecfeff;color:#155e75}
+  .st-concluido .dot{background:#16a34a!important} .st-concluido .body{border-left-color:#16a34a}
+  .st-atual .dot{background:#3b82f6!important} .st-atual .body{border-left-color:#3b82f6;background:#eff6ff}
+  .st-futuro .dot{background:#94a3b8} .st-futuro .body{border-left-color:#cbd5e1}
+  .pt-foot{text-align:center;font-size:12px;color:#64748b;margin-top:24px;border-top:2px solid #e2e8f0;padding-top:16px}
+
+  @media print{
+    header,.sidebar,.toolbar,#editor{display:none!important}
+    body{background:#fff} .layout{display:block} .main{padding:0}
+    #view{display:block!important} .pt-wrap{max-width:100%;padding:0}
+  }
+  @media(max-width:820px){.layout{grid-template-columns:1fr}.sidebar{border-right:0;border-bottom:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>🦷 Montador de Jornada Clínica</h1>
+  <select id="savedSel" style="width:200px"><option value="">— pacientes salvos —</option></select>
+  <button class="ghost sm" id="loadBtn">Abrir</button>
+  <button class="ghost sm" id="delBtn">Excluir</button>
+  <button class="ghost sm" id="newBtn">+ Novo</button>
+</header>
+
+<div class="layout">
+  <!-- SIDEBAR: dados + biblioteca -->
+  <aside class="sidebar">
+    <h2>Dados</h2>
+    <label>Nome da clínica</label>
+    <input id="clinic" placeholder="Clínica Sorriso">
+    <label>Paciente</label>
+    <input id="pac" placeholder="Maria Silva">
+    <label>Data de início</label>
+    <input id="ini" type="date">
+
+    <h2>Adicionar etapa</h2>
+    <div class="tabs" id="tabs"></div>
+    <div id="lib"></div>
+    <button class="ghost sm" id="customBtn" style="width:100%;margin-top:8px">+ Etapa personalizada</button>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <div class="toolbar">
+      <button id="editTab">✏️ Editar</button>
+      <button class="ghost" id="viewTab">👁️ Visão do paciente</button>
+      <span class="grow"></span>
+      <button class="ghost" id="saveBtn">💾 Salvar</button>
+      <button class="ghost" id="printBtn">🖨️ Imprimir / PDF</button>
+      <button class="ghost" id="waBtn">📲 Copiar p/ WhatsApp</button>
+      <button class="ghost" id="jsonBtn">⬇️ Exportar p/ Notion</button>
+    </div>
+
+    <div id="resumo" class="dur-bar" style="display:none"></div>
+    <div id="editor"></div>
+    <div id="view"></div>
+  </main>
+</div>
+
+<script>
+// ============================ BIBLIOTECA DE ETAPAS ============================
+const ESP = {
+  geral:    {nome:"Clínica Geral / Dentística", cor:"var(--c-geral)",   hex:"#0ea5e9", prof:"Clínico Geral"},
+  implante: {nome:"Implante + Prótese",         cor:"var(--c-implante)", hex:"#8b5cf6", prof:"Implantodontista"},
+  orto:     {nome:"Ortodontia",                 cor:"var(--c-orto)",     hex:"#ec4899", prof:"Ortodontista"},
+  estetica: {nome:"Estética",                   cor:"var(--c-estetica)", hex:"#f59e0b", prof:"Dentista Estético"},
+  endo:     {nome:"Endodontia (Canal)",         cor:"var(--c-endo)",     hex:"#ef4444", prof:"Endodontista"},
+  perio:    {nome:"Periodontia (Gengiva)",      cor:"var(--c-perio)",    hex:"#10b981", prof:"Periodontista"},
+};
+
+const BIBLIOTECA = {
+  geral: [
+    {ic:"🔎", t:"Avaliação e Planejamento", d:"Exame completo da boca, radiografias e montagem do plano de tratamento personalizado.", dias:0},
+    {ic:"🪥", t:"Profilaxia (Limpeza)", d:"Remoção de placa e tártaro, polimento e aplicação de flúor.", prof:"Higienista", dias:7},
+    {ic:"🦷", t:"Tratamento de Cárie / Restauração", d:"Remoção da cárie e restauração com resina da cor do dente.", dias:7},
+    {ic:"✨", t:"Aplicação de Flúor", d:"Fortalecimento do esmalte para prevenir novas cáries.", prof:"Higienista", dias:0},
+    {ic:"📋", t:"Orientação de Higiene", d:"Como escovar e usar o fio dental para manter o resultado em casa.", dias:0},
+    {ic:"🔁", t:"Retorno / Manutenção", d:"Revisão periódica (a cada 6 meses) para manter tudo em dia.", dias:180},
+  ],
+  implante: [
+    {ic:"🔎", t:"Avaliação + Tomografia", d:"Exame clínico e tomografia 3D para avaliar o osso e planejar o implante.", dias:0},
+    {ic:"🖥️", t:"Planejamento Digital", d:"Planejamento virtual da posição ideal do implante e da prótese.", dias:5},
+    {ic:"🦷", t:"Extração (se necessário)", d:"Remoção do dente comprometido com o máximo de conforto.", dias:7, prof:"Cirurgião"},
+    {ic:"🧱", t:"Enxerto Ósseo (se necessário)", d:"Reconstrução do osso para dar base firme ao implante.", dias:0, prof:"Cirurgião"},
+    {ic:"⚙️", t:"Instalação do Implante", d:"Cirurgia de colocação do pino de titânio que substitui a raiz.", dias:90},
+    {ic:"⏳", t:"Osseointegração", d:"Período de cicatrização em que o implante se integra ao osso.", dias:120},
+    {ic:"📐", t:"Moldagem / Escaneamento", d:"Registro digital para confeccionar a coroa sob medida.", dias:7, prof:"Protesista"},
+    {ic:"👑", t:"Instalação da Coroa/Prótese", d:"Colocação do dente definitivo sobre o implante.", dias:14, prof:"Protesista"},
+    {ic:"🔁", t:"Ajuste e Proservação", d:"Conferência da mordida e acompanhamento do resultado.", dias:30},
+  ],
+  orto: [
+    {ic:"🔎", t:"Avaliação + Documentação", d:"Fotos, radiografias e moldes para o planejamento ortodôntico.", dias:0},
+    {ic:"🖥️", t:"Planejamento (Fixo ou Alinhadores)", d:"Definição do melhor aparelho e da previsão do tratamento.", dias:10},
+    {ic:"😬", t:"Instalação do Aparelho", d:"Colocação do aparelho fixo ou entrega dos alinhadores.", dias:7},
+    {ic:"🔧", t:"Ativação / Troca", d:"Ajustes mensais ou troca de alinhadores para mover os dentes.", dias:30},
+    {ic:"📈", t:"Acompanhamento", d:"Controle da evolução até atingir o alinhamento ideal.", dias:30},
+    {ic:"🎉", t:"Remoção do Aparelho", d:"Retirada do aparelho e revelação do novo sorriso.", dias:30},
+    {ic:"🛡️", t:"Contenção", d:"Placa/contenção para manter os dentes na nova posição.", dias:0},
+    {ic:"🔁", t:"Proservação", d:"Revisões para garantir a estabilidade do resultado.", dias:180},
+  ],
+  estetica: [
+    {ic:"🔎", t:"Avaliação Estética + DSD", d:"Planejamento digital do sorriso (Digital Smile Design) com simulação do resultado.", dias:0},
+    {ic:"🪥", t:"Profilaxia", d:"Limpeza prévia para um resultado estético mais previsível.", prof:"Higienista", dias:5},
+    {ic:"💎", t:"Clareamento Dental", d:"Clareamento de consultório e/ou caseiro para um tom mais branco.", dias:7},
+    {ic:"🎭", t:"Mock-up (Ensaio do Sorriso)", d:"Teste do novo sorriso na sua boca, sem desgaste, para você aprovar.", dias:14},
+    {ic:"🔨", t:"Preparo para Facetas/Lentes", d:"Preparo mínimo dos dentes e moldagem para as lentes.", dias:7},
+    {ic:"😁", t:"Instalação das Facetas/Lentes", d:"Colagem das lentes de porcelana e finalização do sorriso.", dias:14},
+    {ic:"🔁", t:"Ajuste Final e Proservação", d:"Conferência da mordida, polimento e acompanhamento.", dias:30},
+  ],
+  endo: [
+    {ic:"🔎", t:"Avaliação + Radiografia", d:"Diagnóstico da necessidade de tratamento de canal.", dias:0},
+    {ic:"🩺", t:"Tratamento de Canal — 1ª sessão", d:"Remoção da polpa inflamada e limpeza dos canais, sem dor.", dias:3},
+    {ic:"🩺", t:"Tratamento de Canal — 2ª sessão", d:"Finalização e selamento dos canais (quando necessário).", dias:7},
+    {ic:"🦷", t:"Restauração Pós-Canal", d:"Reconstrução do dente para devolver função e estética.", dias:7, prof:"Clínico Geral"},
+    {ic:"🔁", t:"Proservação", d:"Radiografia de controle para confirmar o sucesso.", dias:180},
+  ],
+  perio: [
+    {ic:"🔎", t:"Avaliação Periodontal", d:"Medição da gengiva e diagnóstico de gengivite/periodontite.", dias:0},
+    {ic:"🧹", t:"Raspagem e Alisamento", d:"Limpeza profunda abaixo da gengiva para remover o tártaro.", dias:7},
+    {ic:"📊", t:"Reavaliação", d:"Conferência da resposta do tratamento e da saúde gengival.", dias:30},
+    {ic:"🔪", t:"Cirurgia Periodontal (se necessário)", d:"Procedimento para recuperar tecido e osso de suporte.", dias:14},
+    {ic:"🔁", t:"Manutenção Periodontal", d:"Limpezas de manutenção a cada 3–4 meses.", dias:120},
+  ],
+};
+
+// ============================ ESTADO ============================
+const KEY="jornada_odonto_v1";
+const $=id=>document.getElementById(id);
+let estado = novo();
+let abaLib = "geral";
+
+function novo(){ return {clinic:"", pac:"", ini:"", steps:[]}; }
+function uid(){ return Math.random().toString(36).slice(2,9); }
+
+function lerPacientes(){ try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return {}} }
+function salvarPacientes(o){ localStorage.setItem(KEY, JSON.stringify(o)); }
+
+// ============================ SIDEBAR ============================
+function renderTabs(){
+  $("tabs").innerHTML = Object.keys(ESP).map(k=>
+    `<span class="tab ${k===abaLib?'active':''}" style="${k===abaLib?'background:'+ESP[k].hex:''}" onclick="setAba('${k}')">${ESP[k].nome.split(' ')[0]}</span>`
+  ).join("");
+}
+window.setAba = k=>{ abaLib=k; renderTabs(); renderLib(); };
+
+function renderLib(){
+  $("lib").innerHTML = BIBLIOTECA[abaLib].map((e,i)=>
+    `<div class="libitem" onclick="addLib('${abaLib}',${i})">
+       <span class="ic">${e.ic}</span>
+       <div><div class="t">${e.t}</div><div class="d">${e.d}</div></div>
+     </div>`).join("");
+}
+window.addLib = (esp,i)=>{
+  const e = BIBLIOTECA[esp][i];
+  estado.steps.push({id:uid(), titulo:e.t, desc:e.d, icon:e.ic, esp:esp,
+    prof:e.prof||ESP[esp].prof, dias:e.dias??7, status:"futuro"});
+  sync(); renderEditor();
+};
+$("customBtn").onclick = ()=>{
+  estado.steps.push({id:uid(), titulo:"Nova etapa", desc:"", icon:"🦷", esp:abaLib,
+    prof:ESP[abaLib].prof, dias:7, status:"futuro"});
+  sync(); renderEditor();
+};
+
+// ============================ EDITOR ============================
+function renderEditor(){
+  const ed=$("editor");
+  if(!estado.steps.length){ ed.innerHTML=`<div class="empty">Adicione etapas pela barra lateral para montar a jornada. 👈</div>`; renderResumo(); return; }
+  ed.innerHTML = estado.steps.map((s,i)=>{
+    const espOpts = Object.keys(ESP).map(k=>`<option value="${k}" ${k===s.esp?'selected':''}>${ESP[k].nome}</option>`).join("");
+    return `<div class="card" style="border-left-color:${ESP[s.esp].hex}">
+      <div class="head">
+        <div class="move">
+          <button class="ghost sm" onclick="mover(${i},-1)">▲</button>
+          <button class="ghost sm" onclick="mover(${i},1)">▼</button>
+        </div>
+        <span class="num" style="background:${ESP[s.esp].hex}">${i+1}</span>
+        <input class="grow" value="${esc(s.titulo)}" onchange="upd('${s.id}','titulo',this.value)">
+        <button class="ghost sm" onclick="rem('${s.id}')">✕</button>
+      </div>
+      <div class="row">
+        <div><label>Especialidade</label><select onchange="upd('${s.id}','esp',this.value)">${espOpts}</select></div>
+        <div><label>Profissional responsável</label><input value="${esc(s.prof)}" onchange="upd('${s.id}','prof',this.value)"></div>
+        <div style="max-width:180px"><label>Intervalo após etapa anterior</label><input value="${esc(String(s.dias))}" placeholder="ex: 7  ou  a combinar" onchange="upd('${s.id}','dias',this.value)"></div>
+        <div style="max-width:150px"><label>Status</label><select onchange="upd('${s.id}','status',this.value)">
+          <option value="futuro" ${s.status==='futuro'?'selected':''}>Futuro</option>
+          <option value="atual" ${s.status==='atual'?'selected':''}>Etapa atual</option>
+          <option value="concluido" ${s.status==='concluido'?'selected':''}>Concluído</option>
+        </select></div>
+      </div>
+      <label>O que será feito (texto que o paciente lê)</label>
+      <textarea onchange="upd('${s.id}','desc',this.value)">${esc(s.desc)}</textarea>
+    </div>`;
+  }).join("");
+  renderResumo();
+}
+window.upd=(id,campo,val)=>{ const s=estado.steps.find(x=>x.id===id); if(s){s[campo]=val; sync(); if(campo==='esp'){renderEditor();}} };
+window.rem=id=>{ estado.steps=estado.steps.filter(x=>x.id!==id); sync(); renderEditor(); };
+window.mover=(i,dir)=>{ const j=i+dir; if(j<0||j>=estado.steps.length)return;
+  [estado.steps[i],estado.steps[j]]=[estado.steps[j],estado.steps[i]]; sync(); renderEditor(); };
+
+// ============================ VISÃO PACIENTE ============================
+// Extrai o número de um intervalo. "7"→7, "7 dias"→7, "a combinar"→null.
+function diasNum(v){ if(v===''||v==null) return null; const m=String(v).match(/-?\d+/); return m? parseInt(m[0],10):null; }
+
+// Calcula, para cada etapa: a data (se der pra calcular) e o intervalo em texto.
+function calcLinha(){
+  const base = estado.ini? new Date(estado.ini+"T00:00:00") : null;
+  let acc=0, incerto=false;
+  return estado.steps.map((s,i)=>{
+    const n = diasNum(s.dias);
+    if(i>0){ if(n===null){ incerto=true; } else { acc+=n; } }
+    let data=null;
+    if(base && !incerto){ data=new Date(base); data.setDate(data.getDate()+acc); }
+    return {data, n, incerto, raw:s.dias};
+  });
+}
+// Soma o total de dias (só os intervalos numéricos) e avisa se há etapas "a combinar".
+function totalDias(){
+  let t=0, incompleto=false;
+  estado.steps.forEach((s,i)=>{ if(i===0) return; const n=diasNum(s.dias);
+    if(n===null){ incompleto=true; } else { t+=n; } });
+  return {dias:t, incompleto};
+}
+// Transforma dias num tempo aproximado amigável.
+function fmtDuracao(d){
+  if(!d) return "";
+  if(d<14) return d+" dia"+(d>1?"s":"");
+  if(d<60){ const s=Math.round(d/7); return "cerca de "+s+" semanas"; }
+  const m=Math.round(d/30); return "cerca de "+m+(m>1?" meses":" mês");
+}
+// O que mostrar no campo "quando" de cada etapa: a data, ou o texto do intervalo.
+function quando(l){ if(l.data) return fmtData(l.data); if(l.raw && l.n===null) return esc(String(l.raw)); return ""; }
+function fmtData(d){ return d? d.toLocaleDateString("pt-BR",{day:'2-digit',month:'2-digit',year:'numeric'}) : ""; }
+
+function renderResumo(){
+  const box=$("resumo"); const {dias,incompleto}=totalDias();
+  let txt="";
+  if(dias){ txt=`⏱️ Tempo de tratamento aproximado: <b>${fmtDuracao(dias)}</b>`+(incompleto?' <span style="color:var(--mut)">(+ etapas a combinar)</span>':''); }
+  else if(estado.steps.length){ txt='⏱️ Preencha os intervalos em dias para estimar o tempo de tratamento.'; }
+  box.innerHTML=txt; box.style.display = txt? 'block':'none';
+}
+
+function renderView(){
+  const linha=calcLinha();
+  const total=estado.steps.length;
+  let periodo="";
+  const comData=linha.filter(l=>l.data);
+  if(comData.length){ periodo = fmtData(comData[0].data) + (comData.length>1? ' – '+fmtData(comData[comData.length-1].data):''); }
+  const {dias:td,incompleto}=totalDias();
+  const durTxt = td? fmtDuracao(td)+(incompleto?' + etapas a combinar':'') : '';
+  const nodes = estado.steps.map((s,i)=>{
+    const e=ESP[s.esp];
+    return `<div class="node st-${s.status}">
+      <div class="dot" style="background:${e.hex}">${i+1}</div>
+      <div class="body">
+        <div class="title"><span>${s.icon||'🦷'} ${esc(s.titulo)}</span><span class="when">${quando(linha[i])}</span></div>
+        ${s.desc?`<div class="desc">${esc(s.desc)}</div>`:''}
+        <div class="tags"><span class="tag" style="background:${e.hex}22;color:${e.hex}">${e.nome}</span>
+          ${s.prof?`<span class="tag prof">👤 ${esc(s.prof)}</span>`:''}</div>
+      </div></div>`;
+  }).join("");
+  $("view").innerHTML = `<div class="pt-wrap">
+    <div class="pt-head">
+      <div class="clinic">${esc(estado.clinic||'Sua Clínica Odontológica')}</div>
+      <h1>Jornada do Seu Sorriso</h1>
+      <div class="pac">${esc(estado.pac||'Paciente')}</div>
+      <div class="meta">${total} etapas${periodo?' · '+periodo:''}</div>
+      ${durTxt?`<div class="dur">⏱️ Tempo de tratamento aproximado: ${durTxt}</div>`:''}
+    </div>
+    <div class="tl">${nodes || '<div style="color:#64748b">Sem etapas ainda.</div>'}</div>
+    <div class="pt-foot">Este é o seu plano de tratamento personalizado. Cada etapa é um passo rumo ao seu melhor sorriso. 💙</div>
+  </div>`;
+}
+
+// ============================ ABAS / AÇÕES ============================
+$("editTab").onclick=()=>mostrar('edit');
+$("viewTab").onclick=()=>mostrar('view');
+function mostrar(v){
+  const ev=v==='edit';
+  $("editor").style.display=ev?'block':'none';
+  $("view").style.display=ev?'none':'block';
+  $("editTab").className=ev?'':'ghost'; $("viewTab").className=ev?'ghost':'';
+  if(!ev) renderView();
+}
+
+function sync(){ estado.clinic=$("clinic").value; estado.pac=$("pac").value; estado.ini=$("ini").value;
+  renderResumo(); if($("view").style.display==='block') renderView(); }
+["clinic","pac","ini"].forEach(id=>$(id).addEventListener("input",sync));
+
+$("saveBtn").onclick=()=>{ sync();
+  if(!estado.pac.trim()){ alert("Informe o nome do paciente para salvar."); return; }
+  const o=lerPacientes(); o[estado.pac.trim()]=estado; salvarPacientes(o); renderSaved();
+  alert("Jornada salva para "+estado.pac); };
+$("newBtn").onclick=()=>{ estado=novo(); preencher(); renderEditor(); mostrar('edit'); };
+$("loadBtn").onclick=()=>{ const nome=$("savedSel").value; if(!nome)return;
+  const o=lerPacientes(); if(o[nome]){ estado=JSON.parse(JSON.stringify(o[nome])); preencher(); renderEditor(); mostrar('edit'); } };
+$("delBtn").onclick=()=>{ const nome=$("savedSel").value; if(!nome)return;
+  if(confirm("Excluir a jornada de "+nome+"?")){ const o=lerPacientes(); delete o[nome]; salvarPacientes(o); renderSaved(); } };
+$("printBtn").onclick=()=>{ mostrar('view'); setTimeout(()=>window.print(),120); };
+$("waBtn").onclick=()=>{ sync(); const txt=textoWhats(); navigator.clipboard.writeText(txt)
+  .then(()=>alert("Resumo copiado! Agora é só colar no WhatsApp do paciente."))
+  .catch(()=>{ prompt("Copie o texto abaixo:", txt); }); };
+$("jsonBtn").onclick=()=>{ sync();
+  if(!estado.pac.trim()){ alert("Informe o nome do paciente antes de exportar."); return; }
+  const nome=estado.pac.trim().toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_|_$/g,"");
+  const blob=new Blob([JSON.stringify(estado,null,2)],{type:"application/json"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob);
+  a.download=(nome||"paciente")+".json"; a.click(); URL.revokeObjectURL(a.href);
+  alert("JSON exportado!\n\nPara enviar ao Notion, rode no terminal:\npython3 notion_jornada.py --paciente "+(nome||"paciente")+".json"); };
+
+function textoWhats(){
+  const linha=calcLinha();
+  let t=`🦷 *Jornada do Seu Sorriso* — ${estado.pac||'Paciente'}\n${estado.clinic||''}\n\n`;
+  estado.steps.forEach((s,i)=>{ const q=quando(linha[i]);
+    t+=`*${i+1}) ${s.titulo}*${q?` (${q})`:''}\n${s.desc?s.desc+'\n':''}👤 ${s.prof}\n\n`; });
+  const {dias:td,incompleto}=totalDias();
+  if(td) t+=`⏱️ Tempo de tratamento aproximado: ${fmtDuracao(td)}${incompleto?' + etapas a combinar':''}\n\n`;
+  t+="Cada etapa é um passo rumo ao seu melhor sorriso. 💙";
+  return t;
+}
+
+function preencher(){ $("clinic").value=estado.clinic; $("pac").value=estado.pac; $("ini").value=estado.ini; }
+function renderSaved(){ const o=lerPacientes();
+  $("savedSel").innerHTML='<option value="">— pacientes salvos —</option>'+
+    Object.keys(o).map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join(""); }
+
+function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+// ============================ INIT ============================
+renderTabs(); renderLib(); renderEditor(); renderSaved(); preencher(); mostrar('edit');
+</script>
+</body>
+</html>
